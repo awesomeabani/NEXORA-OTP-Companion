@@ -1,0 +1,46 @@
+NEXORA OTP COMPANION — GitHub Actions Build Guide
+=================================================
+
+GITHUB BUILD
+1. GitHub-এ নতুন repository তৈরি করুন, যেমন NEXORA-OTP-Companion.
+2. ZIP-এর সব ফাইল repository root-এ upload করুন। Hidden .github folder-সহ upload করতে হবে.
+3. Commit changes করুন.
+4. Repository > Actions > Build NEXORA Android APK খুলুন.
+5. Run workflow চাপুন; অথবা main branch-এ push হলে build নিজে শুরু হবে.
+6. সব ধাপ সবুজ হলে workflow run খুলুন.
+7. Artifacts থেকে NEXORA-OTP-Companion-debug ডাউনলোড করুন.
+8. ZIP extract করে app-debug.apk ফোনে install করুন.
+
+BUILD TOOLCHAIN
+- JDK 17
+- Android Gradle Plugin 8.7.3
+- Gradle 8.9
+- compileSdk / targetSdk 35
+
+HONOR / MAGICOS BACKGROUND SETTINGS
+HONOR model এবং MagicOS version অনুযায়ী menu-র নাম বদলাতে পারে.
+
+A. Settings > Apps > App launch / Launch management > NEXORA OTP Companion
+   Manage manually থাকলে সেটি ON করে Auto-launch, Secondary launch,
+   Run in background — উপলভ্য অপশনগুলো ON করুন.
+
+B. Settings > Battery > More battery settings / App launch
+   NEXORA-কে background activity allow বা battery optimization থেকে
+   unrestricted করুন, যদি অপশনটি থাকে.
+
+C. Recent Apps-এ NEXORA card-এ Lock/Pin অপশন থাকলে lock করুন.
+   সব HONOR মডেলে এই অপশন থাকে না.
+
+D. SMS permission এবং Notification permission চাইলে Allow করুন.
+   Force Stop করলে receiver চলবে না. Battery setting বদলালেও Force Stop
+   করা app নিজে থেকে চালু হবে—এমন নিশ্চয়তা নেই.
+
+IMPORTANT LIMITATIONS
+- এটি Debug APK build workflow; Release signing/Play Store publish নয়.
+- GitHub build green হওয়া মানে ফোনে SMS receiver, Cloudflare বা background
+  operation end-to-end tested হয়েছে—এমন নয়.
+- SMS permission সংবেদনশীল; নিজের ফোনে, স্পষ্ট সম্মতিতে ব্যবহার করুন.
+- Source starter-এ persistent notification/foreground service, full runtime
+  permission UX, HONOR device testing, release signing এবং final OTP tests বাকি.
+- Worker-side permanent dedupe/idempotency না থাকলে exactly-once delivery
+  guarantee দাবি করা যাবে না.
