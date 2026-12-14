@@ -26,7 +26,14 @@ class SmsReceiver : BroadcastReceiver() {
         if (words.size != 6) return
         val map = mapOf("zero" to '0',"one" to '1',"two" to '2',"three" to '3',"four" to '4',
             "five" to '5',"six" to '6',"seven" to '7',"eight" to '8',"nine" to '9')
-        val otp = words.joinToString("") { map[it.lowercase()]?.toString() ?: return }
+        val digits = StringBuilder()
+
+for (word in words) {
+    val digit = map[word.lowercase()] ?: return
+    digits.append(digit)
+}
+
+val otp = digits.toString()
         val cfg=Config.load(context)
         if (cfg.workerUrl.isBlank() || cfg.phone.isBlank() || cfg.pairCode.isBlank()) return
 
