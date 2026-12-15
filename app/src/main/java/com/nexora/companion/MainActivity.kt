@@ -171,7 +171,7 @@ class MainActivity : Activity() {
             -1, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
-        scroll.addView(root, ScrollView.LayoutParams(-1, -1))
+        scroll.addView(root, ViewGroup.LayoutParams(-1, -1))
 
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
             val bars = insets.getInsets(
