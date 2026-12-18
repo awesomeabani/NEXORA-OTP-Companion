@@ -22,7 +22,7 @@ jobs:
           cache-disabled: true
       - name: Build standalone lab
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           echo 'ceed6952dceb37de009095e59160fa5a3559ffe048c73e3a89fda4cdcc25060b  lab/src/main/java/local/privacy/lab/Probe.java' | sha256sum -c -
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           gradle --no-daemon -p lab clean assembleDebug 2>build.err || {
@@ -31,7 +31,7 @@ jobs:
           }
       - name: Verify APK
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           mkdir out
           apk=out/PrivacyLab-debug.apk
           cp lab/build/outputs/apk/debug/*.apk "$apk"
@@ -51,16 +51,25 @@ jobs:
       - name: Android 35 synthetic checks
         timeout-minutes: 12
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
-          image='system-images;android-35;google_apis;x86_64'
+          image='system-images;android-35;default;x86_64'
           sdkmanager 'emulator' "$image"
           echo no | avdmanager create avd -n lab -k "$image"
-          emulator -avd lab -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          adb start-server
+          emulator -avd lab -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -partition-size 1024 -memory 2048 -camera-back none -camera-front none >emulator.log 2>&1 &
+          pid=$!
+          trap 'tail -15 emulator.log | while read -r msg; do echo "::warning::$msg"; done' ERR
           boot() {
-            adb wait-for-device
-            until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do sleep 3; done
+            for i in {1..60}; do
+              kill -0 "$pid"
+              if adb get-state 2>/dev/null | grep -q device; then break; fi
+              sleep 2
+            done
+            timeout 20 adb wait-for-device
+            deadline=$((SECONDS+180))
+            until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do test "$SECONDS" -lt "$deadline"; sleep 3; done
             adb shell input keyevent 82
           }
           pkg=local.privacy.lab.n8
