@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           echo '28f0b32d3a756232509c439182c1f44426a0ff9617993320068103427db11bba  lab/src/main/java/local/privacy/lab/Probe.java' | sha256sum -c -
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           gradle --no-daemon -p lab clean assembleDebug
       - name: Verify APK
         run: |
