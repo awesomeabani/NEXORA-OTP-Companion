@@ -53,10 +53,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd" ANDROID_USER_HOME="$HOME/.android" ANDROID_EMULATOR_HOME="$HOME/.android"
+          mkdir -p "$ANDROID_AVD_HOME"
           sudo chmod 666 /dev/kvm
           image='system-images;android-35;default;x86_64'
           sdkmanager 'emulator' "$image"
           echo no | avdmanager create avd -n lab -k "$image"
+          if ! test -f "$ANDROID_AVD_HOME/lab.ini"; then
+            ini=$(find "$HOME" "$ANDROID_HOME" -name lab.ini -print -quit)
+            cp "$ini" "$ANDROID_AVD_HOME/lab.ini"
+          fi
           adb start-server
           emulator -avd lab -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -partition-size 1024 -memory 2048 -camera-back none -camera-front none >emulator.log 2>&1 &
           pid=$!
