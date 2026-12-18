@@ -1,67 +1,56 @@
-
-name: Build NEXORA Android APK
-
+name: NEXORA Suite
 on:
-  workflow_dispatch:
   push:
-    branches: [main]
-
+    branches: [nexora-suite]
 permissions:
   contents: read
-
 jobs:
-  build:
-    runs-on: ubuntu-latest
-
+  suite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test tests/check.mjs
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Prepare Android SDK
-        shell: bash
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-          if [ -z "$SDK_ROOT" ]; then
-            echo "Android SDK path not found"
-            exit 1
-          fi
-
-          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)
-
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER=$(command -v sdkmanager || true)
-          fi
-
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
-            exit 1
-          fi
-
-          yes | "$SDKMANAGER" --licenses || true
-
-          "$SDKMANAGER" --install \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "platform-tools"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+          cache-disabled: true
+      - name: Build Android
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          gradle --no-daemon clean :app:assembleDebug > build.log 2>&1 || {
+            grep -E '^e:|What went wrong|^>' build.log | head -15 | while read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+      - name: Verify and package
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp app/build/outputs/apk/debug/app-debug.apk out/NEXORA-debug.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify out/NEXORA-debug.apk
+          "$tools/aapt2" dump permissions out/NEXORA-debug.apk > perms
+          cat perms
+          grep -Fx 'package: com.nexora.companion.suite' perms
+          test "$(grep uses-permission perms)" = "uses-permission: name='android.permission.INTERNET'"
+          cp -r extension worker wrangler.toml README.md tests out/
+          git archive --format=zip HEAD > out/source.zip
+          cd out
+          sha256sum NEXORA-debug.apk source.zip extension/* worker/* > SHA256SUMS.txt
+          echo "::notice::$(head -1 SHA256SUMS.txt)"
+      - uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-OTP-Companion-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: NEXORA-Suite
+          path: out/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

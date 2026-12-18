@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>NEXORA Companion</title>
+<style>
+body{background:#070e1e;color:white;font:16px system-ui;display:grid;place-items:center;min-height:100vh;margin:0}
+main{width:min(380px,90vw);text-align:center;position:relative}
+h1{font-size:22px;margin:32px 0}
+label,output{color:#50cdff;font-size:13px}
+input,button{display:block;box-sizing:border-box;width:100%;padding:14px;border:0;font:inherit;color:white}
+input{background:transparent;border-bottom:2px solid #1eaae6;text-align:center;margin-bottom:20px}
+button{cursor:pointer;background:#143454;border-radius:7px;margin:10px 0}
+button:hover{background:#19557d}
+button:disabled{opacity:.6}
+#menu{position:absolute;right:0;top:-4px;width:44px;background:none;font-size:28px;padding:0}
+#unlock{position:absolute;top:36px;right:0;width:auto}
+[hidden]{display:none}
+</style>
+<main>
+<button id="menu" aria-label="Menu">⋮</button>
+<button hidden id="unlock">Unblock Settings</button>
+<h1>NEXORA COMPANION</h1>
+<section>
+<label>CLOUDFLARE WORKER URL<input id="url" placeholder="https://nexora-suite.your-name.workers.dev" autocomplete="off"></label>
+<label>WORKER API TOKEN<input id="token" type="password" placeholder="Application token" autocomplete="off"></label>
+</section>
+<button id="test">Test Connection</button>
+<button id="save">Verify &amp; Save</button>
+<output></output>
+</main>
+<script type="module" src="settings.mjs"></script>

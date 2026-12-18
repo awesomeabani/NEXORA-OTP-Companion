@@ -1,0 +1,13 @@
+.gradle/
+**/build/
+.idea/
+local.properties
+.wrangler/
+node_modules/
+.dev.vars*
+.env*
+*.jks
+*.keystore
+*.apk
+*.zip
+out/
