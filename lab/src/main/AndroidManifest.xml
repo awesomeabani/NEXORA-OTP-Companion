@@ -3,5 +3,5 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false"/>
     <instrumentation android:name="local.privacy.lab.Probe"
-        android:targetPackage="local.privacy.lab"/>
+        android:targetPackage="local.privacy.lab.n8"/>
 </manifest>

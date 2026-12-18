@@ -23,7 +23,7 @@ jobs:
       - name: Build standalone lab
         run: |
           set -euo pipefail
-          echo '28f0b32d3a756232509c439182c1f44426a0ff9617993320068103427db11bba  lab/src/main/java/local/privacy/lab/Probe.java' | sha256sum -c -
+          echo 'ceed6952dceb37de009095e59160fa5a3559ffe048c73e3a89fda4cdcc25060b  lab/src/main/java/local/privacy/lab/Probe.java' | sha256sum -c -
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           gradle --no-daemon -p lab clean assembleDebug 2>build.err || {
             grep -A 10 "What went wrong" build.err | head -11 | while read -r line; do echo "::error::$line"; done
@@ -39,11 +39,49 @@ jobs:
           unzip -tq "$apk"
           "$tools/apksigner" verify --verbose "$apk"
           permissions=$("$tools/aapt2" dump permissions "$apk")
-          test "$permissions" = 'package: local.privacy.lab'
+          test "$permissions" = 'package: local.privacy.lab.n8'
           (cd out && sha256sum PrivacyLab-debug.apk > SHA256SUMS.txt)
+          echo "::notice::$(cat out/SHA256SUMS.txt)"
       - uses: actions/upload-artifact@v4
         with:
           name: PrivacyLab-debug
           path: out/
           if-no-files-found: error
           retention-days: 14
+      - name: Android 35 synthetic checks
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chmod 666 /dev/kvm
+          image='system-images;android-35;google_apis;x86_64'
+          sdkmanager 'emulator' "$image"
+          echo no | avdmanager create avd -n lab -k "$image"
+          emulator -avd lab -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          boot() {
+            adb wait-for-device
+            until [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; do sleep 3; done
+            adb shell input keyevent 82
+          }
+          pkg=local.privacy.lab.n8
+          probe() {
+            result=$(adb shell am instrument -w -e mode "$1" "$pkg/local.privacy.lab.Probe")
+            echo "$result"
+            echo "::notice::$1 $(echo "$result" | tr '\r\n' ' ')"
+            grep -q 'INSTRUMENTATION_CODE: -1' <<<"$result"
+            grep -q "$2=PASS" <<<"$result"
+          }
+          boot
+          adb install out/PrivacyLab-debug.apk
+          probe policy extractionRules
+          probe destination noMarker
+          probe crypto roundtrip
+          probe create authenticatedTheme
+          adb shell am force-stop "$pkg"
+          probe restart restart
+          probe seed seed
+          adb reboot
+          sleep 8
+          boot
+          probe reboot reboot
+          adb emu kill

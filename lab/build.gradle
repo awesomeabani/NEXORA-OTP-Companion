@@ -3,7 +3,9 @@ android {
     namespace 'local.privacy.lab'
     compileSdk 35
     defaultConfig {
-        applicationId 'local.privacy.lab'
+        applicationId 'local.privacy.lab.n8'
+        versionCode 3
+        versionName '8N.0'
         minSdk 26
         targetSdk 35
     }
