@@ -1,0 +1,46 @@
+name: PrivacyLab debug
+on:
+  push:
+    branches: [privacylab-download]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Build standalone lab
+        run: |
+          set -euo pipefail
+          echo '28f0b32d3a756232509c439182c1f44426a0ff9617993320068103427db11bba  lab/src/main/java/local/privacy/lab/Probe.java' | sha256sum -c -
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle --no-daemon -p lab clean assembleDebug
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          mkdir out
+          apk=out/PrivacyLab-debug.apk
+          cp lab/build/outputs/apk/debug/*.apk "$apk"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          unzip -tq "$apk"
+          "$tools/apksigner" verify --verbose "$apk"
+          permissions=$("$tools/aapt2" dump permissions "$apk")
+          test "$permissions" = 'package: local.privacy.lab'
+          (cd out && sha256sum PrivacyLab-debug.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PrivacyLab-debug
+          path: out/
+          if-no-files-found: error
+          retention-days: 14

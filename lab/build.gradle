@@ -1,0 +1,10 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'local.privacy.lab'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'local.privacy.lab'
+        minSdk 26
+        targetSdk 35
+    }
+}
